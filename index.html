@@ -82,6 +82,12 @@
     </div>
   </section>
 
+  <!-- Mobile-only View Switcher Tabs (hidden on >= 641px) -->
+  <nav id="mobileViewTabs" class="mobile-view-tabs" aria-label="모바일 화면 전환">
+    <button type="button" id="mobileTabCalendarBtn" class="mobile-tab-btn is-active" data-mobile-tab="calendar" aria-pressed="true">캘린더 &amp; 오늘</button>
+    <button type="button" id="mobileTabSubjectsBtn" class="mobile-tab-btn" data-mobile-tab="subjects" aria-pressed="false">과목 &amp; 시험범위</button>
+  </nav>
+
   <!-- Main 3-Column Dashboard -->
   <main id="dashboardShell" class="dashboard-shell">
     <!-- Left Panel: Subjects & Syllabus Checklist -->

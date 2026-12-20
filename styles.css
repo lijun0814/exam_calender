@@ -1715,7 +1715,24 @@ select:focus-visible,
   }
 }
 
+/* Mobile-only UI helpers (hidden on desktop/tablet >= 641px) */
+.mobile-view-tabs,
+.cal-mobile-summary,
+.cal-mobile-exam-tag {
+  display: none;
+}
+
 @media (max-width: 640px) {
+  /* 1. Slim Global Nav & Frosted Summary Header */
+  .global-nav {
+    padding: 5px 0;
+  }
+
+  .global-nav-inner {
+    gap: 5px;
+    padding: 0 var(--space-xs);
+  }
+
   .global-nav-title,
   .global-nav-divider {
     display: none;
@@ -1725,24 +1742,372 @@ select:focus-visible,
   .global-nav-right {
     width: 100%;
     justify-content: space-between;
-    gap: 6px;
+    gap: 5px;
   }
 
   .exam-switcher-wrap {
     flex: 1;
     min-width: 0;
-    gap: 6px;
+    gap: 4px;
   }
 
   .exam-select {
-    max-width: 140px;
+    max-width: 190px;
     flex: 1;
     min-width: 0;
+    padding: 4px 8px;
+    height: auto;
+    min-height: 34px;
+    line-height: 1.25;
+  }
+
+  .nav-link-btn {
+    font-size: 11px;
+    padding: 5px 6px;
+  }
+
+  .sync-badge {
+    padding: 3px 8px;
+    font-size: 10px;
   }
 
   .nav-auth-btn {
-    max-width: 120px;
-    padding: 6px 11px;
+    max-width: 104px;
+    padding: 5px 10px;
+    font-size: 11px;
+  }
+
+  .sub-nav-inner {
+    padding: 7px var(--space-sm);
+    gap: 6px;
+    min-height: 0;
+  }
+
+  .exam-identity {
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .exam-title-row {
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .exam-title {
+    font-size: 17px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .dday-pill {
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+
+  .exam-period-btn {
+    font-size: 11px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .summary-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px solid var(--hairline-subtle);
+  }
+
+  .metric-sep {
+    display: none;
+  }
+
+  .metric-item,
+  .metric-item-progress {
+    min-width: 0;
+    gap: 1px;
+  }
+
+  .metric-label {
+    font-size: 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .metric-value,
+  .metric-value-inline {
+    font-size: 14px;
+    line-height: 1.2;
+  }
+
+  .progress-track {
+    height: 4px;
+    margin-top: 3px;
+  }
+
+  /* 2. Mobile-only Tab Bar & Panel Switching */
+  .mobile-view-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin: 8px var(--space-xs) 0;
+    padding: 3px;
+    background-color: var(--canvas);
+    border: 1px solid var(--hairline);
+    border-radius: var(--rounded-pill);
+  }
+
+  .mobile-tab-btn {
+    background: transparent;
+    border: 0;
+    border-radius: var(--rounded-pill);
+    padding: 8px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.2px;
+    color: var(--ink-muted-48);
+  }
+
+  .mobile-tab-btn.is-active {
+    background-color: var(--primary);
+    color: var(--on-primary);
+  }
+
+  .dashboard-shell,
+  .dashboard-shell.is-left-hidden {
+    padding: var(--space-xs);
+    gap: 10px;
+  }
+
+  /* Default mobile tab: Calendar + Today Planner */
+  .dashboard-shell .panel-left {
+    display: none;
+  }
+
+  .dashboard-shell .panel-center,
+  .dashboard-shell .panel-right {
+    display: flex;
+  }
+
+  /* Subjects mobile tab: Left Panel only */
+  .dashboard-shell.is-mobile-subjects .panel-left {
+    display: flex !important;
+    max-height: none;
+  }
+
+  .dashboard-shell.is-mobile-subjects .panel-center,
+  .dashboard-shell.is-mobile-subjects .panel-right {
+    display: none;
+  }
+
+  .panel {
+    padding: 12px;
+    border-radius: var(--rounded-md);
+  }
+
+  .panel-center {
+    min-height: 0;
+  }
+
+  #toggleLeftPanelBtn,
+  #hideLeftPanelBtn {
+    display: none;
+  }
+
+  /* 3. Compact Monthly Calendar Cells */
+  .calendar-toolbar {
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+
+  .calendar-nav-group {
+    gap: 6px;
+  }
+
+  .calendar-month-title {
+    font-size: 16px;
+    min-width: 84px;
+  }
+
+  .heatmap-legend .legend-label {
+    display: none;
+  }
+
+  .legend-chip {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+
+  .calendar-weekdays {
+    gap: 3px;
+    margin-bottom: 4px;
+  }
+
+  .weekday-cell {
+    font-size: 11px;
+  }
+
+  .calendar-grid {
+    grid-auto-rows: minmax(54px, auto);
+    gap: 3px;
+  }
+
+  .cal-cell {
+    padding: 4px 3px;
+    gap: 2px;
+    border-radius: var(--rounded-sm);
+  }
+
+  .cal-cell-top {
+    gap: 2px;
+  }
+
+  .cal-day-num {
+    width: 19px;
+    height: 19px;
+    font-size: 11px;
+  }
+
+  .cal-study-time-btn,
+  .cal-exam-row,
+  .cal-todo-list {
+    display: none;
+  }
+
+  .cal-mobile-exam-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1px 4px;
+    border-radius: var(--rounded-pill);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    max-width: 24px;
+    overflow: hidden;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .cal-mobile-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: auto;
+    min-width: 0;
+  }
+
+  .cal-mobile-time {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.2px;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cal-mobile-todos {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .cal-mobile-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .cal-mobile-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: var(--rounded-pill);
+    flex-shrink: 0;
+  }
+
+  .cal-mobile-count {
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--ink-muted-48);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .cal-mobile-count.is-all-done {
+    color: var(--primary);
+    font-weight: 700;
+  }
+
+  /* 4. Mobile Touch & Input Ergonomics (prevent iOS Safari auto-zoom >= 16px) */
+  input,
+  select,
+  textarea,
+  .exam-select,
+  .scope-add-input,
+  .input-select-pill,
+  .search-style-input,
+  .day-todo-edit-input,
+  .memo-input,
+  .modal-input {
+    font-size: 16px;
+  }
+
+  .time-field {
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+
+  .time-num-input {
+    font-size: 17px;
+  }
+
+  .search-style-input,
+  .memo-input,
+  .input-select-pill,
+  .scope-add-input,
+  .modal-input {
+    min-height: 42px;
+  }
+
+  .scope-checkbox,
+  .todo-checkbox {
+    width: 20px;
+    height: 20px;
+  }
+
+  .btn-primary.btn-compact,
+  .scope-add-btn {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .todo-action-pill {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .scope-to-todo-btn {
+    padding: 6px 10px;
+    font-size: 12px;
   }
 
   .modal-backdrop {
@@ -1753,16 +2118,7 @@ select:focus-visible,
     padding: 20px;
   }
 
-  .modal-input,
   .auth-tab-btn {
     min-height: 40px;
-  }
-
-  .calendar-grid {
-    grid-auto-rows: minmax(76px, auto);
-  }
-
-  .cal-exam-badge {
-    max-width: 48px;
   }
 }

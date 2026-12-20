@@ -71,6 +71,16 @@
     return `${h}h ${m}m`;
   }
 
+  function formatMobileMinutes(totalMinutes) {
+    const mins = Math.max(0, Math.floor(Number(totalMinutes) || 0));
+    if (mins <= 0) return "";
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h === 0) return `${m}m`;
+    if (m === 0) return `${h}h`;
+    return `${h}h${String(m).padStart(2, "0")}`;
+  }
+
   function getStudyHeatLevel(minutes) {
     if (!minutes || minutes <= 0) return 0;
     if (minutes < 120) return 1;
@@ -1138,12 +1148,22 @@
         selectDate(key, true);
       });
 
+      const examSubs = examSubjectsByDate[key] || [];
+
       topRow.appendChild(dayNum);
       topRow.appendChild(timeBtn);
+      if (examSubs.length > 0) {
+        const mobileExamTag = document.createElement("span");
+        mobileExamTag.className = "cal-mobile-exam-tag";
+        mobileExamTag.style.backgroundColor = examSubs[0].color;
+        const firstChar = examSubs[0].name.slice(0, 1);
+        mobileExamTag.textContent = examSubs.length > 1 ? `${firstChar}+` : firstChar;
+        mobileExamTag.title = examSubs.map((s) => `${s.name} 시험일`).join(", ");
+        topRow.appendChild(mobileExamTag);
+      }
       cell.appendChild(topRow);
 
       // Exam badge row (full cell width so subject name is never squished)
-      const examSubs = examSubjectsByDate[key] || [];
       if (examSubs.length > 0) {
         const examRow = document.createElement("div");
         examRow.className = "cal-exam-row";
@@ -1210,6 +1230,44 @@
       }
 
       cell.appendChild(todoListEl);
+
+      // Mobile-only compact summary (study time + subject color dots + done/total)
+      const mobileSummary = document.createElement("div");
+      mobileSummary.className = "cal-mobile-summary";
+
+      const mobileTimeText = formatMobileMinutes(dayRec.studyMinutes);
+      if (mobileTimeText) {
+        const mobileTimeEl = document.createElement("span");
+        mobileTimeEl.className = "cal-mobile-time";
+        mobileTimeEl.textContent = mobileTimeText;
+        mobileSummary.appendChild(mobileTimeEl);
+      }
+
+      if (dayRec.todos.length > 0) {
+        const mobileTodosRow = document.createElement("div");
+        mobileTodosRow.className = "cal-mobile-todos";
+
+        const dotsWrap = document.createElement("span");
+        dotsWrap.className = "cal-mobile-dots";
+        dayRec.todos.slice(0, 4).forEach((td) => {
+          const sub = getSubjectById(exam, td.subjectId);
+          const dot = document.createElement("span");
+          dot.className = "cal-mobile-dot";
+          dot.style.backgroundColor = sub ? sub.color : "#d2d2d7";
+          dotsWrap.appendChild(dot);
+        });
+
+        const doneTodos = dayRec.todos.filter((t) => t.done).length;
+        const countEl = document.createElement("span");
+        countEl.className = `cal-mobile-count${doneTodos === dayRec.todos.length ? " is-all-done" : ""}`;
+        countEl.textContent = `${doneTodos}/${dayRec.todos.length}`;
+
+        mobileTodosRow.appendChild(dotsWrap);
+        mobileTodosRow.appendChild(countEl);
+        mobileSummary.appendChild(mobileTodosRow);
+      }
+
+      cell.appendChild(mobileSummary);
       grid.appendChild(cell);
     }
   }
@@ -1917,6 +1975,26 @@
         setSyncStatus("offline");
       }
     });
+
+    // Mobile-only View Switcher Tabs
+    function setMobileTab(tab) {
+      const isSubjects = tab === "subjects";
+      const shell = document.getElementById("dashboardShell");
+      const calBtn = document.getElementById("mobileTabCalendarBtn");
+      const subBtn = document.getElementById("mobileTabSubjectsBtn");
+      if (shell) shell.classList.toggle("is-mobile-subjects", isSubjects);
+      if (calBtn) {
+        calBtn.classList.toggle("is-active", !isSubjects);
+        calBtn.setAttribute("aria-pressed", String(!isSubjects));
+      }
+      if (subBtn) {
+        subBtn.classList.toggle("is-active", isSubjects);
+        subBtn.setAttribute("aria-pressed", String(isSubjects));
+      }
+    }
+
+    document.getElementById("mobileTabCalendarBtn").addEventListener("click", () => setMobileTab("calendar"));
+    document.getElementById("mobileTabSubjectsBtn").addEventListener("click", () => setMobileTab("subjects"));
   }
 
   // Boot
