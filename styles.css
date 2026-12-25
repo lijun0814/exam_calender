@@ -28,6 +28,22 @@
   --heat-3: rgba(0, 102, 204, 0.18);
   --heat-4: rgba(0, 102, 204, 0.26);
 
+  /* Theme-aware semantic tokens */
+  --subnav-bg: rgba(245, 245, 247, 0.84);
+  --cal-pill-bg: rgba(255, 255, 255, 0.88);
+  --ink-on-pastel: #1d1d1f;
+  --primary-tint-bg: rgba(0, 102, 204, 0.08);
+  --primary-tint-border: rgba(0, 102, 204, 0.24);
+  --btn-dark-bg: #1d1d1f;
+  --btn-dark-ink: #ffffff;
+  --toast-bg: #1d1d1f;
+  --toast-ink: #ffffff;
+  --sunday-ink: #b42318;
+  --danger-ink: #b42318;
+  --danger-bg: #fef3f2;
+  --danger-border: #fecdca;
+  color-scheme: light;
+
   /* Typography */
   --font-display: "SF Pro Display", "Inter", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
   --font-text: "SF Pro Text", "Inter", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
@@ -47,6 +63,48 @@
   --space-md: 17px;
   --space-lg: 24px;
   --space-xl: 32px;
+}
+
+[data-theme="dark"] {
+  --primary: #2997ff;
+  --primary-focus: #52acff;
+  --primary-on-dark: #2997ff;
+  --ink: #f5f5f7;
+  --body: #f5f5f7;
+  --body-muted: #d1d1d6;
+  --ink-muted-80: #d1d1d6;
+  --ink-muted-48: #98989d;
+  --divider-soft: #2c2c2e;
+  --hairline: #38383a;
+  --hairline-subtle: rgba(255, 255, 255, 0.1);
+  --canvas: #1c1c1e;
+  --canvas-parchment: #121214;
+  --surface-pearl: #252527;
+  --surface-tile-1: #272729;
+  --surface-black: #000000;
+  --on-primary: #ffffff;
+  --on-dark: #ffffff;
+
+  --heat-0: #1c1c1e;
+  --heat-1: rgba(41, 151, 255, 0.1);
+  --heat-2: rgba(41, 151, 255, 0.18);
+  --heat-3: rgba(41, 151, 255, 0.27);
+  --heat-4: rgba(41, 151, 255, 0.38);
+
+  --subnav-bg: rgba(18, 18, 20, 0.86);
+  --cal-pill-bg: rgba(39, 39, 41, 0.92);
+  --ink-on-pastel: #1d1d1f;
+  --primary-tint-bg: rgba(41, 151, 255, 0.16);
+  --primary-tint-border: rgba(41, 151, 255, 0.35);
+  --btn-dark-bg: #3a3a3c;
+  --btn-dark-ink: #ffffff;
+  --toast-bg: #f5f5f7;
+  --toast-ink: #1d1d1f;
+  --sunday-ink: #ff8a80;
+  --danger-ink: #ff9a92;
+  --danger-bg: rgba(255, 95, 86, 0.16);
+  --danger-border: rgba(255, 95, 86, 0.35);
+  color-scheme: dark;
 }
 
 *,
@@ -271,6 +329,26 @@ select:focus-visible,
   outline: 2px solid var(--primary-on-dark);
 }
 
+.nav-theme-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--on-dark);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--rounded-pill);
+  padding: 0;
+  font-size: 13px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.nav-theme-btn:focus-visible {
+  outline: 2px solid var(--primary-on-dark);
+}
+
 /* ==========================================================================
    2. Sub-Nav Frosted Header (Parchment 80% + backdrop blur)
    ========================================================================== */
@@ -278,7 +356,7 @@ select:focus-visible,
   position: sticky;
   top: 0;
   z-index: 30;
-  background-color: rgba(245, 245, 247, 0.84);
+  background-color: var(--subnav-bg);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 1px solid var(--hairline-subtle);
@@ -461,9 +539,9 @@ select:focus-visible,
 }
 
 .sidebar-toggle-btn.is-collapsed {
-  background-color: rgba(0, 102, 204, 0.08);
+  background-color: var(--primary-tint-bg);
   color: var(--primary);
-  border-color: rgba(0, 102, 204, 0.22);
+  border-color: var(--primary-tint-border);
 }
 
 /* Store-utility-card pattern from DESIGN.md: White canvas, 1px hairline, 18px radius, NO shadow */
@@ -783,7 +861,7 @@ select:focus-visible,
 }
 
 .scope-to-todo-btn {
-  background-color: rgba(0, 102, 204, 0.08);
+  background-color: var(--primary-tint-bg);
   color: var(--primary);
   border: 0;
   border-radius: var(--rounded-pill);
@@ -823,8 +901,8 @@ select:focus-visible,
 }
 
 .scope-add-btn {
-  background-color: var(--ink);
-  color: var(--on-dark);
+  background-color: var(--btn-dark-bg);
+  color: var(--btn-dark-ink);
   border: 0;
   border-radius: var(--rounded-pill);
   padding: 5px 11px;
@@ -909,7 +987,7 @@ select:focus-visible,
 }
 
 .weekday-cell.sun {
-  color: #b42318;
+  color: var(--sunday-ink);
 }
 
 .weekday-cell.sat {
@@ -1002,7 +1080,7 @@ select:focus-visible,
   font-size: 10px;
   font-weight: 600;
   line-height: 1.3;
-  color: var(--ink);
+  color: var(--ink-on-pastel);
   border: 1px solid rgba(0, 0, 0, 0.08);
   white-space: nowrap;
   max-width: 100%;
@@ -1011,7 +1089,7 @@ select:focus-visible,
 }
 
 .cal-study-time-btn {
-  background-color: rgba(255, 255, 255, 0.88);
+  background-color: var(--cal-pill-bg);
   border: 1px solid var(--hairline-subtle);
   border-radius: var(--rounded-pill);
   padding: 1px 5px;
@@ -1110,7 +1188,7 @@ select:focus-visible,
 }
 
 .today-badge {
-  background-color: rgba(0, 102, 204, 0.1);
+  background-color: var(--primary-tint-bg);
   color: var(--primary);
   border-radius: var(--rounded-pill);
   padding: 2px 8px;
@@ -1133,7 +1211,7 @@ select:focus-visible,
   border-radius: var(--rounded-pill);
   font-size: 12px;
   font-weight: 600;
-  color: var(--ink);
+  color: var(--ink-on-pastel);
   border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
@@ -1340,7 +1418,7 @@ select:focus-visible,
 
 .todo-action-pill.is-postpone {
   color: var(--primary);
-  border-color: rgba(0, 102, 204, 0.28);
+  border-color: var(--primary-tint-border);
 }
 
 .empty-state-box {
@@ -1500,7 +1578,7 @@ select:focus-visible,
   padding: 6px 4px;
   font-size: 13px;
   font-weight: 600;
-  color: #b42318;
+  color: var(--danger-ink);
 }
 
 .auth-modal-card {
@@ -1564,14 +1642,14 @@ select:focus-visible,
   padding: 9px 12px;
   font-size: 13px;
   line-height: 1.4;
-  background-color: #fef3f2;
-  border: 1px solid #fecdca;
-  color: #b42318;
+  background-color: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-ink);
 }
 
 .auth-message-box.is-info {
-  background-color: rgba(0, 102, 204, 0.08);
-  border-color: rgba(0, 102, 204, 0.22);
+  background-color: var(--primary-tint-bg);
+  border-color: var(--primary-tint-border);
   color: var(--primary);
 }
 
@@ -1623,8 +1701,8 @@ select:focus-visible,
 }
 
 .toast-pill {
-  background-color: var(--ink);
-  color: var(--on-dark);
+  background-color: var(--toast-bg);
+  color: var(--toast-ink);
   border-radius: var(--rounded-pill);
   padding: 9px 18px;
   font-size: 13px;
@@ -1772,9 +1850,15 @@ select:focus-visible,
   }
 
   .nav-auth-btn {
-    max-width: 104px;
-    padding: 5px 10px;
+    max-width: 96px;
+    padding: 5px 9px;
     font-size: 11px;
+  }
+
+  .nav-theme-btn {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
   }
 
   .sub-nav-inner {
@@ -1992,7 +2076,7 @@ select:focus-visible,
     font-size: 9px;
     font-weight: 700;
     line-height: 1.2;
-    color: var(--ink);
+    color: var(--ink-on-pastel);
     border: 1px solid rgba(0, 0, 0, 0.08);
     max-width: 24px;
     overflow: hidden;

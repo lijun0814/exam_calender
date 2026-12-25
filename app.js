@@ -302,7 +302,9 @@
   let calendarMonth = new Date().getMonth(); // 0-indexed
   let editingTodoId = null;
   let selectedSwatchHex = PASTEL_COLORS[0].hex;
-  let leftPanelHidden = loadLeftPanelPref();
+  const uiPrefs = loadUiPrefs();
+  let leftPanelHidden = Boolean(uiPrefs.leftPanelHidden);
+  let currentTheme = uiPrefs.theme === "dark" ? "dark" : "light";
 
   // =========================================================================
   // Cloud Sync & Auth State (Supabase)
@@ -754,23 +756,53 @@
     }
   }
 
-  function loadLeftPanelPref() {
+  function loadUiPrefs() {
     try {
       const raw = localStorage.getItem(UI_STORAGE_KEY);
-      if (!raw) return false;
+      if (!raw) return { leftPanelHidden: false, theme: "light" };
       const parsed = JSON.parse(raw);
-      return Boolean(parsed && parsed.leftPanelHidden);
+      return {
+        leftPanelHidden: Boolean(parsed && parsed.leftPanelHidden),
+        theme: parsed && parsed.theme === "dark" ? "dark" : "light"
+      };
     } catch (_) {
-      return false;
+      return { leftPanelHidden: false, theme: "light" };
     }
   }
 
-  function saveLeftPanelPref(hidden) {
+  function saveUiPrefs(patch) {
     try {
-      localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ leftPanelHidden: Boolean(hidden) }));
+      const next = {
+        ...loadUiPrefs(),
+        ...patch
+      };
+      localStorage.setItem(UI_STORAGE_KEY, JSON.stringify(next));
     } catch (_) {
       // Ignore UI storage write failure
     }
+  }
+
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    if (isDark) {
+      document.documentElement.setAttribute("data-theme", "dark");
+    } else {
+      document.documentElement.removeAttribute("data-theme");
+    }
+
+    const btn = document.getElementById("themeToggleBtn");
+    if (btn) {
+      btn.textContent = isDark ? "☀️" : "🌙";
+      btn.setAttribute("aria-label", isDark ? "라이트 모드로 전환" : "다크 모드로 전환");
+      btn.title = isDark ? "라이트 모드로 전환" : "다크 모드로 전환";
+      btn.setAttribute("aria-pressed", String(isDark));
+    }
+  }
+
+  function toggleTheme() {
+    currentTheme = currentTheme === "dark" ? "light" : "dark";
+    saveUiPrefs({ theme: currentTheme });
+    applyTheme(currentTheme);
   }
 
   function applyLeftPanelVisibility() {
@@ -789,7 +821,7 @@
 
   function setLeftPanelHidden(hidden) {
     leftPanelHidden = Boolean(hidden);
-    saveLeftPanelPref(leftPanelHidden);
+    saveUiPrefs({ leftPanelHidden });
     applyLeftPanelVisibility();
   }
 
@@ -1995,11 +2027,28 @@
 
     document.getElementById("mobileTabCalendarBtn").addEventListener("click", () => setMobileTab("calendar"));
     document.getElementById("mobileTabSubjectsBtn").addEventListener("click", () => setMobileTab("subjects"));
+
+    // Theme Toggle
+    const themeToggleBtn = document.getElementById("themeToggleBtn");
+    if (themeToggleBtn) {
+      themeToggleBtn.addEventListener("click", toggleTheme);
+    }
+  }
+
+  function registerServiceWorker() {
+    if (
+      ("serviceWorker" in navigator) &&
+      (window.location.protocol === "http:" || window.location.protocol === "https:")
+    ) {
+      navigator.serviceWorker.register("./sw.js?v=20261222").catch(() => {});
+    }
   }
 
   // Boot
+  applyTheme(currentTheme);
   bindEvents();
   applyLeftPanelVisibility();
   renderAll();
   bootCloudSync();
+  registerServiceWorker();
 })();
