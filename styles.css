@@ -42,6 +42,9 @@
   --danger-ink: #b42318;
   --danger-bg: #fef3f2;
   --danger-border: #fecdca;
+  --selected-border: #1d1d1f;
+  --done-badge-bg: rgba(22, 163, 74, 0.14);
+  --done-badge-ink: #15803d;
   color-scheme: light;
 
   /* Typography */
@@ -104,6 +107,9 @@
   --danger-ink: #ff9a92;
   --danger-bg: rgba(255, 95, 86, 0.16);
   --danger-border: rgba(255, 95, 86, 0.35);
+  --selected-border: #ffffff;
+  --done-badge-bg: rgba(74, 222, 128, 0.18);
+  --done-badge-ink: #4ade80;
   color-scheme: dark;
 }
 
@@ -347,6 +353,73 @@ select:focus-visible,
 
 .nav-theme-btn:focus-visible {
   outline: 2px solid var(--primary-on-dark);
+}
+
+.manage-dropdown-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.nav-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: var(--on-dark);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: var(--rounded-pill);
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.12px;
+  white-space: nowrap;
+}
+
+.nav-manage-btn:focus-visible {
+  outline: 2px solid var(--primary-on-dark);
+}
+
+.manage-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 50;
+  min-width: 152px;
+  background-color: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: var(--rounded-md);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.manage-menu-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--rounded-sm);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.18px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.manage-menu-item:hover {
+  background-color: var(--canvas-parchment);
+}
+
+.manage-menu-divider {
+  height: 1px;
+  background-color: var(--divider-soft);
+  margin: 3px 4px;
 }
 
 /* ==========================================================================
@@ -708,17 +781,21 @@ select:focus-visible,
 /* ==========================================================================
    4. Left Panel: Subjects & Syllabus Checklists
    ========================================================================== */
+.panel-left {
+  padding: 14px 12px;
+}
+
 .subject-list {
   display: flex;
   flex-direction: column;
-  gap: var(--space-sm);
+  gap: 8px;
 }
 
 .subject-card {
   border: 1px solid var(--hairline);
   border-radius: var(--rounded-md);
   background-color: var(--surface-pearl);
-  padding: 12px;
+  padding: 9px 9px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -728,51 +805,83 @@ select:focus-visible,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
+  cursor: pointer;
+  user-select: none;
 }
 
 .subject-identity {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   min-width: 0;
+  flex: 1;
 }
 
 .subject-color-dot {
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: var(--rounded-pill);
   flex-shrink: 0;
   border: 1px solid rgba(0, 0, 0, 0.12);
 }
 
 .subject-name {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.29;
   letter-spacing: -0.224px;
   color: var(--ink);
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex-shrink: 0;
 }
 
 .subject-exam-tag {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 400;
   color: var(--ink-muted-48);
   background-color: var(--canvas);
   border: 1px solid var(--hairline);
   border-radius: var(--rounded-pill);
-  padding: 2px 7px;
+  padding: 1px 5px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.subject-summary-pct {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.subject-chevron {
+  font-size: 11px;
+  color: var(--ink-muted-48);
+  flex-shrink: 0;
+  width: 14px;
+  text-align: center;
+  transition: transform 0.15s ease;
+}
+
+.subject-card.is-expanded .subject-chevron {
+  transform: rotate(90deg);
+}
+
+.subject-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--divider-soft);
 }
 
 .subject-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   flex-shrink: 0;
 }
 
@@ -780,8 +889,8 @@ select:focus-visible,
   background: transparent;
   border: 0;
   color: var(--ink-muted-48);
-  font-size: 12px;
-  padding: 3px 6px;
+  font-size: 11px;
+  padding: 2px 4px;
   border-radius: var(--rounded-xs);
 }
 
@@ -1033,14 +1142,38 @@ select:focus-visible,
 }
 
 .cal-cell.is-selected {
-  border: 2px solid var(--primary);
+  border: 2px solid var(--selected-border);
 }
 
 .cal-cell-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
+  flex-wrap: wrap;
+  gap: 2px 3px;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.cal-day-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.cal-done-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--rounded-pill);
+  background-color: var(--done-badge-bg);
+  color: var(--done-badge-ink);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
   flex-shrink: 0;
 }
 
@@ -1056,10 +1189,10 @@ select:focus-visible,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
   border-radius: var(--rounded-pill);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -1092,15 +1225,15 @@ select:focus-visible,
   background-color: var(--cal-pill-bg);
   border: 1px solid var(--hairline-subtle);
   border-radius: var(--rounded-pill);
-  padding: 1px 5px;
+  padding: 1px 4px;
   font-size: 10px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.25;
   color: var(--primary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
-  letter-spacing: -0.2px;
+  letter-spacing: -0.25px;
 }
 
 .cal-study-time-btn.is-empty {
@@ -1242,6 +1375,19 @@ select:focus-visible,
   gap: 8px;
 }
 
+.study-quick-btns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.study-quick-btn {
+  text-align: center;
+  font-weight: 600;
+  color: var(--primary);
+}
+
 .time-field {
   display: flex;
   align-items: center;
@@ -1295,15 +1441,33 @@ select:focus-visible,
   margin-bottom: var(--space-sm);
 }
 
-.input-select-pill {
-  width: 100%;
+.todo-subject-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.subject-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   background-color: var(--surface-pearl);
+  color: var(--ink-muted-80);
   border: 1px solid var(--hairline);
   border-radius: var(--rounded-pill);
-  padding: 7px 12px;
-  font-size: 13px;
+  padding: 4px 10px;
+  font-size: 12px;
   font-weight: 400;
-  color: var(--ink);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.subject-chip-btn.is-selected {
+  background-color: var(--primary-tint-bg);
+  color: var(--primary);
+  border: 1.5px solid var(--primary);
+  font-weight: 600;
 }
 
 .add-todo-input-row {
@@ -1855,6 +2019,16 @@ select:focus-visible,
     font-size: 11px;
   }
 
+  .nav-manage-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+
+  .manage-dropdown-menu {
+    right: auto;
+    left: 0;
+  }
+
   .nav-theme-btn {
     width: 26px;
     height: 26px;
@@ -2059,6 +2233,12 @@ select:focus-visible,
     width: 19px;
     height: 19px;
     font-size: 11px;
+  }
+
+  .cal-done-badge {
+    width: 13px;
+    height: 13px;
+    font-size: 9px;
   }
 
   .cal-study-time-btn,

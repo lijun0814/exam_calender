@@ -305,6 +305,8 @@
   const uiPrefs = loadUiPrefs();
   let leftPanelHidden = Boolean(uiPrefs.leftPanelHidden);
   let currentTheme = uiPrefs.theme === "dark" ? "dark" : "light";
+  const expandedSubjectIds = new Set();
+  let selectedTodoSubjectId = null;
 
   // =========================================================================
   // Cloud Sync & Auth State (Supabase)
@@ -947,13 +949,48 @@
       ? "+ 오늘 투두"
       : `+ ${parseDateKey(selectedDateKey).getMonth() + 1}/${parseDateKey(selectedDateKey).getDate()} 투두`;
 
-    exam.subjects.forEach((sub) => {
-      const card = document.createElement("article");
-      card.className = "subject-card";
+    const sortedSubjects = [...exam.subjects].sort((a, b) => {
+      if (a.examDate && b.examDate) {
+        if (a.examDate !== b.examDate) return a.examDate.localeCompare(b.examDate);
+        return 0;
+      }
+      if (a.examDate && !b.examDate) return -1;
+      if (!a.examDate && b.examDate) return 1;
+      return 0;
+    });
 
-      // Top row: dot + name + exam date + edit button
+    sortedSubjects.forEach((sub) => {
+      const isExpanded = expandedSubjectIds.has(sub.id);
+      const total = sub.scopes.length;
+      const done = sub.scopes.filter((s) => s.done).length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+      const card = document.createElement("article");
+      card.className = `subject-card${isExpanded ? " is-expanded" : ""}`;
+
+      // Accordion Header: [dot] name · examDate(D-N) · pct% + edit + chevron
       const top = document.createElement("div");
       top.className = "subject-card-top";
+      top.setAttribute("role", "button");
+      top.setAttribute("tabindex", "0");
+      top.setAttribute("aria-expanded", String(isExpanded));
+
+      const toggleSubjectExpand = () => {
+        if (expandedSubjectIds.has(sub.id)) {
+          expandedSubjectIds.delete(sub.id);
+        } else {
+          expandedSubjectIds.add(sub.id);
+        }
+        renderSubjects();
+      };
+
+      top.addEventListener("click", toggleSubjectExpand);
+      top.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          toggleSubjectExpand();
+        }
+      });
 
       const identity = document.createElement("div");
       identity.className = "subject-identity";
@@ -969,12 +1006,19 @@
       identity.appendChild(nameEl);
 
       if (sub.examDate) {
+        const subDt = parseDateKey(sub.examDate);
+        const dDiffSub = diffDays(todayKey, sub.examDate);
+        const dLabel = dDiffSub > 0 ? `D-${dDiffSub}` : dDiffSub === 0 ? "D-Day" : `D+${Math.abs(dDiffSub)}`;
         const dateTag = document.createElement("span");
         dateTag.className = "subject-exam-tag";
-        dateTag.textContent = formatShortDate(sub.examDate);
-        dateTag.title = `시험일: ${sub.examDate}`;
+        dateTag.textContent = `${subDt.getMonth() + 1}/${subDt.getDate()}·${dLabel}`;
+        dateTag.title = `시험일: ${sub.examDate} (${formatShortDate(sub.examDate)})`;
         identity.appendChild(dateTag);
       }
+
+      const summaryPct = document.createElement("span");
+      summaryPct.className = "subject-summary-pct";
+      summaryPct.textContent = `${pct}%`;
 
       const actions = document.createElement("div");
       actions.className = "subject-actions";
@@ -982,17 +1026,28 @@
       editBtn.type = "button";
       editBtn.className = "mini-icon-btn";
       editBtn.textContent = "수정";
-      editBtn.addEventListener("click", () => openSubjectModal(sub.id));
+      editBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openSubjectModal(sub.id);
+      });
+
+      const chevron = document.createElement("span");
+      chevron.className = "subject-chevron";
+      chevron.setAttribute("aria-hidden", "true");
+      chevron.textContent = "▸";
+
+      actions.appendChild(summaryPct);
       actions.appendChild(editBtn);
+      actions.appendChild(chevron);
 
       top.appendChild(identity);
       top.appendChild(actions);
       card.appendChild(top);
 
-      // Progress row
-      const total = sub.scopes.length;
-      const done = sub.scopes.filter((s) => s.done).length;
-      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+      // Collapsible Body: progress bar + scope checklist + quick add form
+      const bodyWrap = document.createElement("div");
+      bodyWrap.className = "subject-card-body";
+      bodyWrap.hidden = !isExpanded;
 
       const progRow = document.createElement("div");
       progRow.className = "subject-progress-row";
@@ -1007,7 +1062,7 @@
       pctEl.textContent = `${pct}%`;
       progRow.appendChild(track);
       progRow.appendChild(pctEl);
-      card.appendChild(progRow);
+      bodyWrap.appendChild(progRow);
 
       // Scope checklist
       const ul = document.createElement("ul");
@@ -1073,7 +1128,7 @@
         ul.appendChild(li);
       });
 
-      card.appendChild(ul);
+      bodyWrap.appendChild(ul);
 
       // Quick scope add form
       const form = document.createElement("form");
@@ -1092,6 +1147,7 @@
         e.preventDefault();
         const text = input.value.trim();
         if (!text) return;
+        expandedSubjectIds.add(sub.id);
         sub.scopes.push({ id: uid("scp"), title: text, done: false });
         saveState();
         renderHeader();
@@ -1100,7 +1156,8 @@
 
       form.appendChild(input);
       form.appendChild(btn);
-      card.appendChild(form);
+      bodyWrap.appendChild(form);
+      card.appendChild(bodyWrap);
 
       container.appendChild(card);
     });
@@ -1143,6 +1200,7 @@
 
       const dayRec = peekDayRecord(exam, key);
       const heatLevel = getStudyHeatLevel(dayRec.studyMinutes);
+      const allTodosDone = dayRec.todos.length > 0 && dayRec.todos.every((t) => t.done);
 
       const cell = document.createElement("div");
       cell.className = `cal-cell level-${heatLevel}`;
@@ -1153,6 +1211,7 @@
       if (isToday) cell.classList.add("is-today");
       if (isSelected) cell.classList.add("is-selected");
       if (isExamPeriod) cell.classList.add("is-exam-period");
+      if (allTodosDone) cell.classList.add("is-all-done-day");
 
       cell.addEventListener("click", () => selectDate(key, false));
       cell.addEventListener("keydown", (e) => {
@@ -1162,13 +1221,25 @@
         }
       });
 
-      // Top row: day number (left) + study time button (right)
+      // Top row: day number + done badge (left) + study time button / mobile exam badge (right)
       const topRow = document.createElement("div");
       topRow.className = "cal-cell-top";
+
+      const dayLeft = document.createElement("div");
+      dayLeft.className = "cal-day-left";
 
       const dayNum = document.createElement("span");
       dayNum.className = "cal-day-num";
       dayNum.textContent = String(dt.getDate());
+      dayLeft.appendChild(dayNum);
+
+      if (allTodosDone) {
+        const doneBadge = document.createElement("span");
+        doneBadge.className = "cal-done-badge";
+        doneBadge.textContent = "✓";
+        doneBadge.title = "할 일 모두 완료";
+        dayLeft.appendChild(doneBadge);
+      }
 
       const timeBtn = document.createElement("button");
       timeBtn.type = "button";
@@ -1182,7 +1253,7 @@
 
       const examSubs = examSubjectsByDate[key] || [];
 
-      topRow.appendChild(dayNum);
+      topRow.appendChild(dayLeft);
       topRow.appendChild(timeBtn);
       if (examSubs.length > 0) {
         const mobileExamTag = document.createElement("span");
@@ -1360,33 +1431,52 @@
     hInput.value = totalMins > 0 ? String(Math.floor(totalMins / 60)) : "";
     mInput.value = totalMins > 0 ? String(totalMins % 60) : "";
 
-    // Subject select options for new todo
-    const subSelect = document.getElementById("todoSubjectSelect");
-    const hadOptions = subSelect.options.length > 0;
-    const prevVal = subSelect.value;
-    subSelect.innerHTML = "";
-
-    exam.subjects.forEach((s) => {
-      const opt = document.createElement("option");
-      opt.value = s.id;
-      opt.textContent = s.name;
-      subSelect.appendChild(opt);
-    });
-
-    const generalOpt = document.createElement("option");
-    generalOpt.value = "";
-    generalOpt.textContent = "일반 / 기타";
-    subSelect.appendChild(generalOpt);
-
-    if (hadOptions && [...subSelect.options].some((o) => o.value === prevVal)) {
-      subSelect.value = prevVal;
-    } else if (exam.subjects.length > 0) {
-      subSelect.value = exam.subjects[0].id;
-    } else {
-      subSelect.value = "";
+    // Subject chips for new todo (preserve previous selection)
+    const chipsWrap = document.getElementById("todoSubjectChips");
+    if (
+      selectedTodoSubjectId === null ||
+      (selectedTodoSubjectId !== "" && !exam.subjects.some((s) => s.id === selectedTodoSubjectId))
+    ) {
+      selectedTodoSubjectId = exam.subjects.length > 0 ? exam.subjects[0].id : "";
     }
 
-    // Todo list
+    if (chipsWrap) {
+      chipsWrap.innerHTML = "";
+      const chipOptions = [
+        ...exam.subjects.map((s) => ({ id: s.id, name: s.name, color: s.color })),
+        { id: "", name: "일반 / 기타", color: "#d2d2d7" }
+      ];
+
+      chipOptions.forEach((opt) => {
+        const isSel = selectedTodoSubjectId === opt.id;
+        const chipBtn = document.createElement("button");
+        chipBtn.type = "button";
+        chipBtn.className = `subject-chip-btn${isSel ? " is-selected" : ""}`;
+        chipBtn.setAttribute("role", "radio");
+        chipBtn.setAttribute("aria-checked", String(isSel));
+
+        const dot = document.createElement("span");
+        dot.className = "cal-todo-dot";
+        dot.style.backgroundColor = opt.color;
+
+        const label = document.createElement("span");
+        label.textContent = opt.name;
+
+        chipBtn.appendChild(dot);
+        chipBtn.appendChild(label);
+        chipBtn.addEventListener("click", () => {
+          selectedTodoSubjectId = opt.id;
+          chipsWrap.querySelectorAll(".subject-chip-btn").forEach((el, idx) => {
+            const active = chipOptions[idx] && chipOptions[idx].id === opt.id;
+            el.classList.toggle("is-selected", active);
+            el.setAttribute("aria-checked", String(active));
+          });
+        });
+        chipsWrap.appendChild(chipBtn);
+      });
+    }
+
+    // Todo list (incomplete first, completed below)
     const doneCount = dayRec.todos.filter((t) => t.done).length;
     document.getElementById("selectedDayTodoCount").textContent = `${doneCount} / ${dayRec.todos.length} 완료`;
 
@@ -1399,7 +1489,8 @@
       empty.textContent = "등록된 할 일이 없습니다. 위에서 추가하거나 왼쪽 시험범위를 복사해 보세요.";
       listEl.appendChild(empty);
     } else {
-      dayRec.todos.forEach((td) => {
+      const sortedTodos = [...dayRec.todos].sort((a, b) => Number(a.done) - Number(b.done));
+      sortedTodos.forEach((td) => {
         const sub = getSubjectById(exam, td.subjectId);
         const card = document.createElement("div");
         card.className = `day-todo-card${td.done ? " is-done" : ""}`;
@@ -1739,16 +1830,19 @@
           sub.name = name;
           sub.color = selectedSwatchHex;
           sub.examDate = examDate;
+          expandedSubjectIds.add(sub.id);
         }
         showToast("과목 정보를 수정했습니다.");
       } else {
+        const newSubId = uid("sub");
         exam.subjects.push({
-          id: uid("sub"),
+          id: newSubId,
           name,
           color: selectedSwatchHex,
           examDate,
           scopes: []
         });
+        expandedSubjectIds.add(newSubId);
         showToast(`'${name}' 과목을 추가했습니다.`);
       }
 
@@ -1838,6 +1932,21 @@
       document.getElementById("studyTimeSavedHint").textContent = "초기화됨";
     });
 
+    // Quick Study Time Buttons (+30m, +1h, +2h)
+    document.querySelectorAll(".study-quick-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const addMins = Number(btn.dataset.addMinutes) || 0;
+        const exam = getActiveExam();
+        const rec = getDayRecord(exam, selectedDateKey);
+        rec.studyMinutes = Math.min(1440, (rec.studyMinutes || 0) + addMins);
+        saveState();
+        renderHeader();
+        renderCalendar();
+        renderDayPanel();
+        document.getElementById("studyTimeSavedHint").textContent = `저장됨 (${formatMinutes(rec.studyMinutes)})`;
+      });
+    });
+
     // Add Todo Form
     document.getElementById("addTodoForm").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1847,7 +1956,9 @@
 
       const exam = getActiveExam();
       const rec = getDayRecord(exam, selectedDateKey);
-      const subjectId = document.getElementById("todoSubjectSelect").value;
+      const subjectId = selectedTodoSubjectId !== null
+        ? selectedTodoSubjectId
+        : (exam.subjects.length > 0 ? exam.subjects[0].id : "");
 
       rec.todos.push({
         id: uid("td"),
@@ -1879,6 +1990,39 @@
     document.getElementById("hideLeftPanelBtn").addEventListener("click", () => {
       setLeftPanelHidden(true);
     });
+
+    // Manage Dropdown Menu
+    const manageMenuBtn = document.getElementById("manageMenuBtn");
+    const manageMenuDropdown = document.getElementById("manageMenuDropdown");
+
+    function setManageMenuOpen(open) {
+      if (!manageMenuBtn || !manageMenuDropdown) return;
+      manageMenuDropdown.hidden = !open;
+      manageMenuBtn.setAttribute("aria-expanded", String(open));
+    }
+
+    if (manageMenuBtn && manageMenuDropdown) {
+      manageMenuBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setManageMenuOpen(manageMenuDropdown.hidden);
+      });
+
+      manageMenuDropdown.querySelectorAll(".manage-menu-item").forEach((item) => {
+        item.addEventListener("click", () => setManageMenuOpen(false));
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!manageMenuDropdown.hidden && !e.target.closest(".manage-dropdown-wrap")) {
+          setManageMenuOpen(false);
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !manageMenuDropdown.hidden) {
+          setManageMenuOpen(false);
+        }
+      });
+    }
 
     // JSON Backup & Restore
     document.getElementById("exportJsonBtn").addEventListener("click", exportBackupJson);
@@ -2040,7 +2184,7 @@
       ("serviceWorker" in navigator) &&
       (window.location.protocol === "http:" || window.location.protocol === "https:")
     ) {
-      navigator.serviceWorker.register("./sw.js?v=20261222").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=20261227").catch(() => {});
     }
   }
 
