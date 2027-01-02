@@ -9,9 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="공부 캘린더" />
   <title>내신 시험대비 공부 캘린더</title>
-  <link rel="manifest" href="./manifest.json?v=20261227" />
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg?v=20261227" />
-  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=20261227" />
+  <link rel="manifest" href="./manifest.json?v=20270103" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg?v=20270103" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png?v=20270103" />
   <script>
     (function () {
       try {
@@ -28,7 +28,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=20261227" />
+  <link rel="stylesheet" href="./styles.css?v=20270103" />
 </head>
 <body>
   <!-- Global Top Nav (DESIGN.md: global-nav, #000000, 44px) -->
@@ -64,7 +64,7 @@
           </div>
         </div>
         <input type="file" id="importFileInput" accept=".json,application/json" hidden />
-        <button type="button" id="themeToggleBtn" class="nav-theme-btn" aria-label="다크 모드로 전환" title="다크 모드로 전환">🌙</button>
+        <button type="button" id="themeToggleBtn" class="nav-theme-btn" aria-label="다크 모드로 전환" title="다크 모드로 전환"></button>
         <span id="syncStatusBadge" class="sync-badge is-local" role="status" aria-live="polite">로컬 모드</span>
         <button type="button" id="authActionBtn" class="nav-auth-btn">로그인</button>
       </div>
@@ -202,7 +202,34 @@
         <button type="button" id="jumpTodayFromPanelBtn" class="text-link btn-text-sm" hidden>오늘로</button>
       </div>
 
-      <!-- Total Daily Study Time (Single total per day, NO per-subject split, NO timer) -->
+      <!-- Compact Study Stopwatch Widget -->
+      <section id="stopwatchBox" class="stopwatch-box" aria-label="공부 시간 스톱워치">
+        <div class="stopwatch-header">
+          <div class="stopwatch-title-group">
+            <span class="caption-strong">스톱워치</span>
+            <span id="stopwatchStatusDot" class="stopwatch-dot" aria-hidden="true"></span>
+            <span id="stopwatchMiniDisplay" class="stopwatch-mini-time" hidden>00:00:00</span>
+          </div>
+          <button type="button" id="stopwatchCollapseBtn" class="mini-icon-btn" aria-expanded="true" aria-controls="stopwatchBody">접기</button>
+        </div>
+
+        <div id="stopwatchBody" class="stopwatch-body">
+          <div class="stopwatch-main-row">
+            <div id="stopwatchDisplay" class="stopwatch-display" role="timer" aria-live="off">00:00:00</div>
+            <div class="stopwatch-subject-wrap">
+              <label for="stopwatchSubjectSelect" class="sr-only">측정 과목</label>
+              <select id="stopwatchSubjectSelect" class="stopwatch-select" aria-label="스톱워치 측정 과목"></select>
+            </div>
+          </div>
+          <div class="stopwatch-controls">
+            <button type="button" id="stopwatchToggleBtn" class="btn-primary btn-compact stopwatch-btn-main">시작</button>
+            <button type="button" id="stopwatchResetBtn" class="btn-pearl-capsule btn-xs stopwatch-btn-sub">초기화</button>
+            <button type="button" id="stopwatchSaveBtn" class="btn-secondary-pill stopwatch-btn-save">기록하기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Total Daily Study Time -->
       <div class="study-time-box">
         <div class="study-time-top">
           <label for="studyHoursInput" id="studyTimeBoxLabel" class="caption-strong">오늘 총 공부시간</label>
@@ -224,6 +251,7 @@
           <button type="button" class="btn-pearl-capsule btn-xs study-quick-btn" data-add-minutes="60">+1시간</button>
           <button type="button" class="btn-pearl-capsule btn-xs study-quick-btn" data-add-minutes="120">+2시간</button>
         </div>
+        <div id="subjectStudyBreakdown" class="subject-study-breakdown" hidden></div>
       </div>
 
       <!-- Add Todo Form -->
@@ -421,8 +449,8 @@
   <!-- Toast Notification -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
-  <script src="./config.js?v=20261227" defer></script>
+  <script src="./config.js?v=20270103" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-  <script src="./app.js?v=20261227" defer></script>
+  <script src="./app.js?v=20270103" defer></script>
 </body>
 </html>

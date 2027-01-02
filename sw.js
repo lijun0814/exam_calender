@@ -1,4 +1,4 @@
-const CACHE_NAME = "exam-calendar-v20261227";
+const CACHE_NAME = "exam-calendar-v20270103";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

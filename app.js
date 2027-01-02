@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = "exam_calendar_planner_v1";
   const UI_STORAGE_KEY = "exam_calendar_ui_v1";
+  const STOPWATCH_STORAGE_KEY = "exam_calendar_stopwatch_v1";
   const DEVICE_ID_KEY = "exam_calendar_device_id_v1";
   const CLOUD_PUSH_DEBOUNCE_MS = 500;
 
@@ -247,7 +248,7 @@
     const clean = {};
     for (const [k, v] of Object.entries(daysObj)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== "object") continue;
-      clean[k] = {
+      const entry = {
         studyMinutes: Math.max(0, Math.min(1440, Math.floor(Number(v.studyMinutes) || 0))),
         memo: typeof v.memo === "string" ? v.memo : "",
         todos: Array.isArray(v.todos)
@@ -261,6 +262,17 @@
               }))
           : []
       };
+      if (v.subjectMinutes && typeof v.subjectMinutes === "object") {
+        const cleanSubjectMinutes = {};
+        for (const [subKey, mins] of Object.entries(v.subjectMinutes)) {
+          const m = Math.max(0, Math.min(1440, Math.floor(Number(mins) || 0)));
+          if (m > 0) cleanSubjectMinutes[subKey] = m;
+        }
+        if (Object.keys(cleanSubjectMinutes).length > 0) {
+          entry.subjectMinutes = cleanSubjectMinutes;
+        }
+      }
+      clean[k] = entry;
     }
     return clean;
   }
@@ -865,6 +877,7 @@
     renderSubjects();
     renderCalendar();
     renderDayPanel();
+    renderStopwatchControls();
   }
 
   // -------------------------------------------------------------------------
@@ -1431,6 +1444,34 @@
     hInput.value = totalMins > 0 ? String(Math.floor(totalMins / 60)) : "";
     mInput.value = totalMins > 0 ? String(totalMins % 60) : "";
 
+    // Per-subject study breakdown (when stopwatch recordings exist)
+    const breakdownEl = document.getElementById("subjectStudyBreakdown");
+    if (breakdownEl) {
+      breakdownEl.innerHTML = "";
+      const subMap = dayRec.subjectMinutes && typeof dayRec.subjectMinutes === "object"
+        ? dayRec.subjectMinutes
+        : null;
+      const entries = subMap ? Object.entries(subMap).filter(([, m]) => m > 0) : [];
+      if (entries.length > 0) {
+        breakdownEl.hidden = false;
+        entries.forEach(([subKey, mins]) => {
+          const sub = subKey === "__general__" ? null : getSubjectById(exam, subKey);
+          const chip = document.createElement("span");
+          chip.className = "subject-study-chip";
+          const dot = document.createElement("span");
+          dot.className = "cal-todo-dot";
+          dot.style.backgroundColor = sub ? sub.color : "#d2d2d7";
+          const txt = document.createElement("span");
+          txt.textContent = `${sub ? sub.name : "일반"} ${formatMinutes(mins)}`;
+          chip.appendChild(dot);
+          chip.appendChild(txt);
+          breakdownEl.appendChild(chip);
+        });
+      } else {
+        breakdownEl.hidden = true;
+      }
+    }
+
     // Subject chips for new todo (preserve previous selection)
     const chipsWrap = document.getElementById("todoSubjectChips");
     if (
@@ -1924,11 +1965,13 @@
       const exam = getActiveExam();
       const rec = getDayRecord(exam, selectedDateKey);
       rec.studyMinutes = 0;
+      delete rec.subjectMinutes;
       document.getElementById("studyHoursInput").value = "";
       document.getElementById("studyMinutesInput").value = "";
       saveState();
       renderHeader();
       renderCalendar();
+      renderDayPanel();
       document.getElementById("studyTimeSavedHint").textContent = "초기화됨";
     });
 
@@ -2177,6 +2220,232 @@
     if (themeToggleBtn) {
       themeToggleBtn.addEventListener("click", toggleTheme);
     }
+
+    // Stopwatch Events
+    bindStopwatchEvents();
+  }
+
+  // =========================================================================
+  // 5. Study Stopwatch Module (Timestamp-based, persisted in localStorage)
+  // =========================================================================
+  let stopwatchState = loadStopwatchState();
+  let stopwatchTickerId = null;
+
+  function loadStopwatchState() {
+    const fallback = {
+      isRunning: false,
+      startTimestamp: null,
+      accumulatedMs: 0,
+      selectedSubjectId: null,
+      collapsed: false
+    };
+    try {
+      const raw = localStorage.getItem(STOPWATCH_STORAGE_KEY);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return fallback;
+      return {
+        isRunning: Boolean(parsed.isRunning) && Number.isFinite(Number(parsed.startTimestamp)),
+        startTimestamp: Number.isFinite(Number(parsed.startTimestamp)) ? Number(parsed.startTimestamp) : null,
+        accumulatedMs: Math.max(0, Number(parsed.accumulatedMs) || 0),
+        selectedSubjectId: typeof parsed.selectedSubjectId === "string" ? parsed.selectedSubjectId : null,
+        collapsed: Boolean(parsed.collapsed)
+      };
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveStopwatchState() {
+    try {
+      localStorage.setItem(STOPWATCH_STORAGE_KEY, JSON.stringify(stopwatchState));
+    } catch (_) {
+      // Ignore storage write errors
+    }
+  }
+
+  function getStopwatchElapsedMs() {
+    const base = Math.max(0, Number(stopwatchState.accumulatedMs) || 0);
+    if (stopwatchState.isRunning && stopwatchState.startTimestamp) {
+      return base + Math.max(0, Date.now() - stopwatchState.startTimestamp);
+    }
+    return base;
+  }
+
+  function formatStopwatchMs(ms) {
+    const totalSec = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  function renderStopwatchDisplay() {
+    const formatted = formatStopwatchMs(getStopwatchElapsedMs());
+    const mainEl = document.getElementById("stopwatchDisplay");
+    const miniEl = document.getElementById("stopwatchMiniDisplay");
+    if (mainEl) mainEl.textContent = formatted;
+    if (miniEl) {
+      miniEl.textContent = formatted;
+      miniEl.hidden = !stopwatchState.collapsed;
+    }
+  }
+
+  function renderStopwatchControls() {
+    const box = document.getElementById("stopwatchBox");
+    const body = document.getElementById("stopwatchBody");
+    const collapseBtn = document.getElementById("stopwatchCollapseBtn");
+    const toggleBtn = document.getElementById("stopwatchToggleBtn");
+    const subjectSelect = document.getElementById("stopwatchSubjectSelect");
+    const exam = getActiveExam();
+
+    if (box) box.classList.toggle("is-running", stopwatchState.isRunning);
+    if (body) body.hidden = stopwatchState.collapsed;
+    if (collapseBtn) {
+      collapseBtn.textContent = stopwatchState.collapsed ? "펼치기" : "접기";
+      collapseBtn.setAttribute("aria-expanded", String(!stopwatchState.collapsed));
+    }
+
+    if (toggleBtn) {
+      if (stopwatchState.isRunning) {
+        toggleBtn.textContent = "일시정지";
+        toggleBtn.classList.add("is-pause");
+      } else {
+        toggleBtn.textContent = stopwatchState.accumulatedMs > 0 ? "재개" : "시작";
+        toggleBtn.classList.remove("is-pause");
+      }
+    }
+
+    if (subjectSelect) {
+      if (
+        stopwatchState.selectedSubjectId === null ||
+        (stopwatchState.selectedSubjectId !== "" &&
+          !exam.subjects.some((s) => s.id === stopwatchState.selectedSubjectId))
+      ) {
+        stopwatchState.selectedSubjectId = exam.subjects.length > 0 ? exam.subjects[0].id : "";
+      }
+
+      subjectSelect.innerHTML = "";
+      exam.subjects.forEach((s) => {
+        const opt = document.createElement("option");
+        opt.value = s.id;
+        opt.textContent = s.name;
+        subjectSelect.appendChild(opt);
+      });
+      const generalOpt = document.createElement("option");
+      generalOpt.value = "";
+      generalOpt.textContent = "일반 / 기타";
+      subjectSelect.appendChild(generalOpt);
+      subjectSelect.value = stopwatchState.selectedSubjectId;
+    }
+
+    renderStopwatchDisplay();
+  }
+
+  function startStopwatchTicker() {
+    stopStopwatchTicker();
+    stopwatchTickerId = setInterval(renderStopwatchDisplay, 250);
+  }
+
+  function stopStopwatchTicker() {
+    if (stopwatchTickerId !== null) {
+      clearInterval(stopwatchTickerId);
+      stopwatchTickerId = null;
+    }
+  }
+
+  function toggleStopwatch() {
+    if (stopwatchState.isRunning) {
+      stopwatchState.accumulatedMs = getStopwatchElapsedMs();
+      stopwatchState.isRunning = false;
+      stopwatchState.startTimestamp = null;
+      stopStopwatchTicker();
+    } else {
+      stopwatchState.isRunning = true;
+      stopwatchState.startTimestamp = Date.now();
+      startStopwatchTicker();
+    }
+    saveStopwatchState();
+    renderStopwatchControls();
+  }
+
+  function resetStopwatch() {
+    stopwatchState.isRunning = false;
+    stopwatchState.startTimestamp = null;
+    stopwatchState.accumulatedMs = 0;
+    stopStopwatchTicker();
+    saveStopwatchState();
+    renderStopwatchControls();
+  }
+
+  function saveStopwatchRecord() {
+    const elapsedMs = getStopwatchElapsedMs();
+    if (elapsedMs < 1000) {
+      showToast("측정된 공부시간이 없습니다.");
+      return;
+    }
+
+    const addedMinutes = Math.max(1, Math.round(elapsedMs / 60000));
+    const exam = getActiveExam();
+    const rec = getDayRecord(exam, selectedDateKey);
+
+    rec.studyMinutes = Math.min(1440, (rec.studyMinutes || 0) + addedMinutes);
+
+    const subId = stopwatchState.selectedSubjectId || "";
+    const subKey = subId || "__general__";
+    if (!rec.subjectMinutes || typeof rec.subjectMinutes !== "object") {
+      rec.subjectMinutes = {};
+    }
+    rec.subjectMinutes[subKey] = Math.min(1440, (rec.subjectMinutes[subKey] || 0) + addedMinutes);
+
+    const sub = subId ? getSubjectById(exam, subId) : null;
+    const subLabel = sub ? sub.name : "일반";
+
+    saveState();
+    resetStopwatch();
+    renderAll();
+    document.getElementById("studyTimeSavedHint").textContent = `저장됨 (${formatMinutes(rec.studyMinutes)})`;
+    showToast(`'${subLabel}' ${addedMinutes}분이 ${formatShortDate(selectedDateKey)} 공부시간에 기록되었습니다.`);
+  }
+
+  function bindStopwatchEvents() {
+    const toggleBtn = document.getElementById("stopwatchToggleBtn");
+    const resetBtn = document.getElementById("stopwatchResetBtn");
+    const saveBtn = document.getElementById("stopwatchSaveBtn");
+    const collapseBtn = document.getElementById("stopwatchCollapseBtn");
+    const subjectSelect = document.getElementById("stopwatchSubjectSelect");
+
+    if (toggleBtn) toggleBtn.addEventListener("click", toggleStopwatch);
+    if (resetBtn) resetBtn.addEventListener("click", resetStopwatch);
+    if (saveBtn) saveBtn.addEventListener("click", saveStopwatchRecord);
+
+    if (collapseBtn) {
+      collapseBtn.addEventListener("click", () => {
+        stopwatchState.collapsed = !stopwatchState.collapsed;
+        saveStopwatchState();
+        renderStopwatchControls();
+      });
+    }
+
+    if (subjectSelect) {
+      subjectSelect.addEventListener("change", (e) => {
+        stopwatchState.selectedSubjectId = e.target.value;
+        saveStopwatchState();
+      });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && stopwatchState.isRunning) {
+        renderStopwatchDisplay();
+      }
+    });
+  }
+
+  function initStopwatch() {
+    renderStopwatchControls();
+    if (stopwatchState.isRunning) {
+      startStopwatchTicker();
+    }
   }
 
   function registerServiceWorker() {
@@ -2184,7 +2453,7 @@
       ("serviceWorker" in navigator) &&
       (window.location.protocol === "http:" || window.location.protocol === "https:")
     ) {
-      navigator.serviceWorker.register("./sw.js?v=20261227").catch(() => {});
+      navigator.serviceWorker.register("./sw.js?v=20270103").catch(() => {});
     }
   }
 
@@ -2193,6 +2462,7 @@
   bindEvents();
   applyLeftPanelVisibility();
   renderAll();
+  initStopwatch();
   bootCloudSync();
   registerServiceWorker();
 })();

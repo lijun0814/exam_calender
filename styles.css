@@ -1348,6 +1348,144 @@ select:focus-visible,
   border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
+/* Compact Stopwatch Widget */
+.stopwatch-box {
+  background-color: var(--surface-pearl);
+  border: 1px solid var(--hairline);
+  border-radius: var(--rounded-md);
+  padding: 9px 11px;
+  margin-bottom: 10px;
+}
+
+.stopwatch-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stopwatch-title-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stopwatch-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: var(--rounded-pill);
+  background-color: var(--ink-muted-48);
+  opacity: 0.35;
+  flex-shrink: 0;
+}
+
+.stopwatch-box.is-running .stopwatch-dot {
+  background-color: var(--primary);
+  opacity: 1;
+}
+
+.stopwatch-mini-time {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.stopwatch-body {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stopwatch-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stopwatch-display {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.4px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stopwatch-box.is-running .stopwatch-display {
+  color: var(--primary);
+}
+
+.stopwatch-subject-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.stopwatch-select {
+  width: 100%;
+  max-width: 140px;
+  background-color: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-radius: var(--rounded-pill);
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.stopwatch-controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 6px;
+}
+
+.stopwatch-btn-main,
+.stopwatch-btn-sub,
+.stopwatch-btn-save {
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.stopwatch-btn-main.is-pause {
+  background-color: var(--btn-dark-bg);
+  color: var(--btn-dark-ink);
+}
+
+.subject-study-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--divider-soft);
+}
+
+.subject-study-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--canvas);
+  border: 1px solid var(--hairline-subtle);
+  border-radius: var(--rounded-pill);
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--ink-muted-80);
+  font-variant-numeric: tabular-nums;
+}
+
 .study-time-box {
   background-color: var(--canvas-parchment);
   border: 1px solid var(--hairline-subtle);
@@ -2326,6 +2464,7 @@ select:focus-visible,
   select,
   textarea,
   .exam-select,
+  .stopwatch-select,
   .scope-add-input,
   .input-select-pill,
   .search-style-input,
@@ -2333,6 +2472,20 @@ select:focus-visible,
   .memo-input,
   .modal-input {
     font-size: 16px;
+  }
+
+  .stopwatch-select {
+    max-width: 160px;
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+
+  .stopwatch-btn-main,
+  .stopwatch-btn-sub,
+  .stopwatch-btn-save {
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: 13px;
   }
 
   .time-field {
